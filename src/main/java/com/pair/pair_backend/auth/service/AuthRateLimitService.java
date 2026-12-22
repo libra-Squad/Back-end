@@ -40,6 +40,10 @@ public class AuthRateLimitService {
         checkIpLimit("auth:rate:login:", ipAddress, ErrorCode.LOGIN_LOCKED);
     }
 
+    public void checkSignupIp(String ipAddress) {
+        checkIpLimit("auth:rate:signup:", ipAddress, ErrorCode.RATE_LIMITED);
+    }
+
     public void checkRefreshIp(String ipAddress) {
         checkIpLimit("auth:rate:refresh:", ipAddress, ErrorCode.RATE_LIMITED);
     }

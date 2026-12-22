@@ -14,7 +14,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
@@ -33,12 +35,22 @@ import jakarta.servlet.http.HttpServletResponse;
 public class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        String id = "pbkdf2@SpringSecurity_v5_8";
+        DelegatingPasswordEncoder encoder = new DelegatingPasswordEncoder(id,
+                Map.of(id, Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8()));
+        encoder.setDefaultPasswordEncoderForMatches(new BCryptPasswordEncoder());
+        return encoder;
     }
 
     @Bean
     AuthenticationEntryPoint apiAuthenticationEntryPoint(ObjectMapper objectMapper) {
-        return (request, response, exception) -> writeError(response, objectMapper, ErrorCode.UNAUTHORIZED);
+        return (request, response, exception) -> {
+            String path = request.getRequestURI().substring(request.getContextPath().length());
+            boolean phoneVerification = "POST".equals(request.getMethod())
+                    && (path.equals("/api/v1/auth/phone-verifications")
+                    || path.matches("/api/v1/auth/phone-verifications/[^/]+/confirm"));
+            writeError(response, objectMapper, phoneVerification ? ErrorCode.AUTH_REQUIRED : ErrorCode.UNAUTHORIZED);
+        };
     }
 
     @Bean
@@ -68,11 +80,11 @@ public class SecurityConfig {
                         .accessDeniedHandler(apiAccessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/signup/personal").anonymous()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout",
-                                "/api/v1/auth/signup/personal",
                                 "/api/v1/auth/signup/company",
                                 "/api/v1/auth/company-verifications",
                                 "/api/v1/auth/phone-verifications",

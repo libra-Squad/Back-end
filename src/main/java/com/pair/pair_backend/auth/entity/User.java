@@ -16,7 +16,11 @@ import java.util.UUID;
 
 
 @Entity
-@Table(name = "users")
+@Table(name = "users", uniqueConstraints = {
+        @UniqueConstraint(name = User.LOGIN_ID_UNIQUE, columnNames = "login_id"),
+        @UniqueConstraint(name = User.EMAIL_UNIQUE, columnNames = "email"),
+        @UniqueConstraint(name = User.PHONE_UNIQUE, columnNames = "phone")
+})
 @Getter
 @EntityListeners(AuditingEntityListener.class)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -42,10 +46,10 @@ public class User {
     private UserRole role;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn
+    @JoinColumn(name = "company_id")
     private Company companyId;
 
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(name = "login_id", nullable = false, length = 20)
     private String loginId;
 
     @Column(nullable = false, length = 255)
@@ -61,10 +65,10 @@ public class User {
     @Column(nullable = false)
     private UserGender gender;
 
-    @Column(nullable = false, unique = true, length = 254)
+    @Column(nullable = false, length = 254)
     private String email;
 
-    @Column(nullable = false, unique = true, length = 11)
+    @Column(nullable = false, length = 11)
     private String phone;
 
     @CreatedDate
@@ -74,6 +78,31 @@ public class User {
     @LastModifiedDate
     @Column(nullable = false)
     private LocalDateTime updatedAt;
+
+    public static User createPersonal(
+            String loginId,
+            String passwordHash,
+            String name,
+            LocalDate birthDate,
+            UserGender gender,
+            String email,
+            String phone
+    ) {
+        User user = new User();
+        user.role = UserRole.PERSONAL;
+        user.loginId = loginId;
+        user.passwordHash = passwordHash;
+        user.name = name;
+        user.birthDate = birthDate;
+        user.gender = gender;
+        user.email = email;
+        user.phone = phone;
+        return user;
+    }
+
+    public static final String LOGIN_ID_UNIQUE = "uk_users_login_id";
+    public static final String EMAIL_UNIQUE = "uk_users_email";
+    public static final String PHONE_UNIQUE = "uk_users_phone";
 
     @PrePersist
     private void generateUserId() {
